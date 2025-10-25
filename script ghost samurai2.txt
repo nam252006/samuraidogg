@@ -1,0 +1,488 @@
+-- ROBLOX TP & NOCLIP LOADSTRING - Copy toàn bộ và paste vào Executor
+loadstring([[
+local P = game:GetService("Players")
+local R = game:GetService("RunService")
+local U = game:GetService("UserInputService")
+local T = game:GetService("TweenService")
+local L = game:GetService("Lighting")
+local V = game:GetService("VirtualInputManager")
+
+local p = P.LocalPlayer
+local c = p.Character or p.CharacterAdded:Wait()
+local h = c:WaitForChild("HumanoidRootPart")
+
+-- Optimized create function
+local function create(class, props)
+    local obj = Instance.new(class)
+    for k, v in pairs(props) do
+        if k ~= "Parent" then obj[k] = v end
+    end
+    obj.Parent = props.Parent
+    return obj
+end
+
+-- UI Setup
+local sg = create("ScreenGui", {Name="TPNoclipUI", ResetOnSpawn=false, Parent=p:WaitForChild("PlayerGui")})
+local mf = create("Frame", {Name="MainFrame", Size=UDim2.new(0,300,0,475), Position=UDim2.new(0.5,-150,0.5,-237.5), BackgroundColor3=Color3.fromRGB(35,35,35), BorderSizePixel=0, Active=true, Draggable=true, Parent=sg})
+create("UICorner", {CornerRadius=UDim.new(0,10), Parent=mf})
+
+local tb = create("TextLabel", {Name="TitleBar", Size=UDim2.new(1,0,0,40), BackgroundColor3=Color3.fromRGB(25,25,25), BorderSizePixel=0, Font=Enum.Font.GothamBold, Text="TP & Noclip Menu", TextColor3=Color3.fromRGB(255,255,255), TextSize=16, Parent=mf})
+create("UICorner", {CornerRadius=UDim.new(0,10), Parent=tb})
+
+local mb = create("TextButton", {Name="MinimizeBtn", Size=UDim2.new(0,30,0,30), Position=UDim2.new(1,-70,0,5), BackgroundColor3=Color3.fromRGB(255,200,0), BorderSizePixel=0, Font=Enum.Font.GothamBold, Text="-", TextColor3=Color3.fromRGB(255,255,255), TextSize=20, ZIndex=10, Parent=tb})
+create("UICorner", {CornerRadius=UDim.new(0,6), Parent=mb})
+
+local cb = create("TextButton", {Name="CloseBtn", Size=UDim2.new(0,30,0,30), Position=UDim2.new(1,-35,0,5), BackgroundColor3=Color3.fromRGB(255,50,50), BorderSizePixel=0, Font=Enum.Font.GothamBold, Text="X", TextColor3=Color3.fromRGB(255,255,255), TextSize=16, ZIndex=10, Parent=tb})
+create("UICorner", {CornerRadius=UDim.new(0,6), Parent=cb})
+
+-- Minimized GUI
+local mg = create("ScreenGui", {Name="MinimizedGui", ResetOnSpawn=false, ZIndexBehavior=Enum.ZIndexBehavior.Sibling, Parent=p:WaitForChild("PlayerGui")})
+local mif = create("Frame", {Name="MinimizedFrame", Size=UDim2.new(0,60,0,60), Position=UDim2.new(0,100,0,100), BackgroundColor3=Color3.fromRGB(255,255,255), BorderSizePixel=0, Active=true, Visible=false, ZIndex=20, BackgroundTransparency=1, Parent=mg})
+create("UICorner", {CornerRadius=UDim.new(1,0), Parent=mif})
+local mib = create("TextButton", {Name="MinimizedBtn", Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Font=Enum.Font.GothamBold, Text="☰", TextColor3=Color3.fromRGB(0,0,0), TextSize=24, ZIndex=21, TextTransparency=1, Active=false, Parent=mif})
+
+-- Drag system for minimized frame
+local drag, dStart, sPos = false, nil, nil
+mif.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        drag = true
+        dStart = i.Position
+        sPos = mif.Position
+    end
+end)
+mif.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = false end
+end)
+U.InputChanged:Connect(function(i)
+    if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+        local d = i.Position - dStart
+        local vs = workspace.CurrentCamera.ViewportSize
+        mif.Position = UDim2.new(0, math.clamp(sPos.X.Offset + d.X, 0, vs.X - 60), 0, math.clamp(sPos.Y.Offset + d.Y, 0, vs.Y - 60))
+    end
+end)
+
+-- Variables
+local tpCon, m1Con, ncCon, invCon, delCon = nil, nil, nil, nil, nil
+local pf = nil
+local tpMainE, tpAltE, m1E, ncE, ajE, rlE, invE, delE = false, false, false, false, false, false, false, false
+local pos1 = Vector3.new(-1225.7915, 57.0126762, -782.867798)
+local pos2 = Vector3.new(-1226.05188, 55.398468, -786.498413)
+local pos3 = Vector3.new(-2747.16113, 17.4999981, 1366.47021)
+local tPressed = false
+local origApp = {}
+local ajCheck = nil
+
+-- Fade functions
+local function fadeIn(obj, dur)
+    dur = dur or 0.3
+    local ti = TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    if obj:IsA("Frame") then
+        obj.BackgroundTransparency = 1
+        T:Create(obj, ti, {BackgroundTransparency=0}):Play()
+    end
+    for _, v in pairs(obj:GetDescendants()) do
+        if v:IsA("TextLabel") or v:IsA("TextButton") then
+            v.TextTransparency = 1
+            T:Create(v, ti, {TextTransparency=0}):Play()
+        elseif v:IsA("Frame") and v ~= obj then
+            v.BackgroundTransparency = 1
+            T:Create(v, ti, {BackgroundTransparency=0}):Play()
+        end
+    end
+end
+
+local function fadeOut(obj, dur, callback)
+    dur = dur or 0.3
+    local ti = TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+    local tw = {}
+    if obj:IsA("Frame") then
+        local t = T:Create(obj, ti, {BackgroundTransparency=1})
+        table.insert(tw, t)
+        t:Play()
+    end
+    for _, v in pairs(obj:GetDescendants()) do
+        if v:IsA("TextLabel") or v:IsA("TextButton") then
+            local tt = T:Create(v, ti, {TextTransparency=1})
+            table.insert(tw, tt)
+            tt:Play()
+        elseif v:IsA("Frame") and v ~= obj then
+            local ft = T:Create(v, ti, {BackgroundTransparency=1})
+            table.insert(tw, ft)
+            ft:Play()
+        end
+    end
+    if #tw > 0 then
+        tw[1].Completed:Connect(function()
+            if callback then callback() end
+        end)
+    end
+end
+
+-- Stop all functions
+local function stopAll()
+    if tpCon then tpCon:Disconnect() tpCon = nil end
+    if m1Con then m1Con:Disconnect() m1Con = nil end
+    if ncCon then ncCon:Disconnect() ncCon = nil end
+    if invCon then invCon:Disconnect() invCon = nil end
+    if delCon then delCon:Disconnect() delCon = nil end
+    if pf then pf:Destroy() pf = nil end
+end
+
+-- Button events
+cb.MouseButton1Click:Connect(function()
+    fadeOut(mf, 0.3, function()
+        stopAll()
+        task.wait(0.1)
+        sg:Destroy()
+    end)
+end)
+
+mb.MouseButton1Click:Connect(function()
+    fadeOut(mf, 0.3, function()
+        mf.Visible = false
+        local vs = workspace.CurrentCamera.ViewportSize
+        mif.Position = UDim2.new(0, vs.X - 70, 0, 10)
+        mif.Visible = true
+        fadeIn(mif, 0.3)
+    end)
+end)
+
+mib.MouseButton1Click:Connect(function()
+    fadeOut(mif, 0.3, function()
+        mif.Visible = false
+        mf.Visible = true
+        fadeIn(mf, 0.3)
+    end)
+end)
+
+-- Checkbox creator
+local function createCB(name, pos, callback)
+    local cf = create("Frame", {Name=name.."Frame", Size=UDim2.new(0,260,0,35), Position=pos, BackgroundColor3=Color3.fromRGB(45,45,45), BorderSizePixel=0, Parent=mf})
+    create("UICorner", {CornerRadius=UDim.new(0,6), Parent=cf})
+    local ck = create("TextButton", {Name=name.."Checkbox", Size=UDim2.new(0,25,0,25), Position=UDim2.new(0,10,0.5,-12.5), BackgroundColor3=Color3.fromRGB(60,60,60), BorderSizePixel=0, Text="", Parent=cf})
+    create("UICorner", {CornerRadius=UDim.new(0,4), Parent=ck})
+    local cm = create("TextLabel", {Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Font=Enum.Font.GothamBold, Text="✓", TextColor3=Color3.fromRGB(0,255,0), TextSize=20, Visible=false, Parent=ck})
+    create("TextLabel", {Name=name.."Label", Size=UDim2.new(1,-45,1,0), Position=UDim2.new(0,45,0,0), BackgroundTransparency=1, Font=Enum.Font.Gotham, Text=name, TextColor3=Color3.fromRGB(255,255,255), TextSize=14, TextXAlignment=Enum.TextXAlignment.Left, Parent=cf})
+    ck.MouseButton1Click:Connect(function()
+        cm.Visible = not cm.Visible
+        callback(cm.Visible)
+    end)
+    return cm
+end
+
+-- TP Functions
+local function startTP(position, isAlt)
+    if tpCon then tpCon:Disconnect() end
+    tpCon = R.Heartbeat:Connect(function()
+        if c and h then
+            h.CFrame = CFrame.new(position)
+            if isAlt and not tPressed then
+                task.wait(0.5)
+                V:SendKeyEvent(true, Enum.KeyCode.T, false, game)
+                task.wait(0.1)
+                V:SendKeyEvent(false, Enum.KeyCode.T, false, game)
+                tPressed = true
+            end
+        end
+    end)
+end
+
+local function stopTP()
+    if tpCon then tpCon:Disconnect() tpCon = nil end
+end
+
+-- M1 Functions
+local function startM1()
+    if m1Con then m1Con:Disconnect() end
+    m1Con = R.Heartbeat:Connect(function()
+        V:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+        task.wait(0.01)
+        V:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+    end)
+end
+
+local function stopM1()
+    if m1Con then m1Con:Disconnect() m1Con = nil end
+end
+
+-- Part Floor
+local function createPF()
+    if pf then pf:Destroy() end
+    pf = create("Part", {Name="PartFloor", Size=Vector3.new(10,1,10), Anchored=true, CanCollide=true, Transparency=0.5, Material=Enum.Material.Neon, Color=Color3.fromRGB(0,255,0), Parent=workspace})
+    R.Heartbeat:Connect(function()
+        if c and h and pf then
+            pf.CFrame = CFrame.new(h.Position - Vector3.new(0, 3.5, 0))
+        end
+    end)
+end
+
+-- Noclip
+local function startNC()
+    if ncCon then ncCon:Disconnect() end
+    ncCon = R.Stepped:Connect(function()
+        if c then
+            for _, part in pairs(c:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = false
+                end
+            end
+        end
+    end)
+end
+
+local function stopNC()
+    if ncCon then ncCon:Disconnect() ncCon = nil end
+    if c then
+        for _, part in pairs(c:GetDescendants()) do
+            if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+                part.CanCollide = true
+            end
+        end
+    end
+end
+
+-- Reduce Lag
+local function enableRL()
+    settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+    for _, effect in pairs(L:GetChildren()) do
+        if effect:IsA("PostEffect") or effect:IsA("BlurEffect") or effect:IsA("BloomEffect") or effect:IsA("SunRaysEffect") or effect:IsA("ColorCorrectionEffect") then
+            effect.Enabled = false
+        end
+    end
+    workspace.StreamingEnabled = true
+    if workspace:FindFirstChild("Terrain") then
+        workspace.Terrain.WaterReflectance = 0
+        workspace.Terrain.WaterTransparency = 0
+        workspace.Terrain.WaterWaveSize = 0
+        workspace.Terrain.WaterWaveSpeed = 0
+    end
+    L.GlobalShadows = false
+    L.FogEnd = 100
+end
+
+local function disableRL()
+    settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
+    for _, effect in pairs(L:GetChildren()) do
+        if effect:IsA("PostEffect") or effect:IsA("BlurEffect") or effect:IsA("BloomEffect") or effect:IsA("SunRaysEffect") or effect:IsA("ColorCorrectionEffect") then
+            effect.Enabled = true
+        end
+    end
+    L.GlobalShadows = true
+    L.FogEnd = 100000
+end
+
+-- Invisible Players
+local function makeInv()
+    for _, op in pairs(P:GetPlayers()) do
+        if op ~= p then
+            local char = op.Character
+            if char then
+                for _, part in pairs(char:GetDescendants()) do
+                    if part:IsA("BasePart") or part:IsA("Decal") or part:IsA("Texture") then
+                        if not origApp[part] then
+                            origApp[part] = part.Transparency
+                        end
+                        part.Transparency = 1
+                    elseif part:IsA("ParticleEmitter") or part:IsA("Trail") or part:IsA("Beam") then
+                        part.Enabled = false
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function restoreInv()
+    for _, op in pairs(P:GetPlayers()) do
+        if op ~= p then
+            local char = op.Character
+            if char then
+                for _, part in pairs(char:GetDescendants()) do
+                    if (part:IsA("BasePart") or part:IsA("Decal") or part:IsA("Texture")) and origApp[part] then
+                        part.Transparency = origApp[part]
+                    elseif part:IsA("ParticleEmitter") or part:IsA("Trail") or part:IsA("Beam") then
+                        part.Enabled = true
+                    end
+                end
+            end
+        end
+    end
+    origApp = {}
+end
+
+local function startInv()
+    if invCon then invCon:Disconnect() end
+    makeInv()
+    invCon = P.PlayerAdded:Connect(function(np)
+        np.CharacterAdded:Connect(function(char)
+            task.wait(1)
+            if invE then
+                for _, part in pairs(char:GetDescendants()) do
+                    if part:IsA("BasePart") or part:IsA("Decal") or part:IsA("Texture") then
+                        part.Transparency = 1
+                    elseif part:IsA("ParticleEmitter") or part:IsA("Trail") or part:IsA("Beam") then
+                        part.Enabled = false
+                    end
+                end
+            end
+        end)
+    end)
+    for _, op in pairs(P:GetPlayers()) do
+        if op ~= p then
+            op.CharacterAdded:Connect(function(char)
+                task.wait(1)
+                if invE then
+                    for _, part in pairs(char:GetDescendants()) do
+                        if part:IsA("BasePart") or part:IsA("Decal") or part:IsA("Texture") then
+                            part.Transparency = 1
+                        elseif part:IsA("ParticleEmitter") or part:IsA("Trail") or part:IsA("Beam") then
+                            part.Enabled = false
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end
+
+local function stopInv()
+    if invCon then invCon:Disconnect() invCon = nil end
+    restoreInv()
+end
+
+-- Delete Parts
+local function startDel()
+    if delCon then delCon:Disconnect() end
+    delCon = R.Heartbeat:Connect(function()
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("Part") or obj:IsA("MeshPart") or obj:IsA("UnionOperation") then
+                local isPlayer = false
+                if obj:FindFirstAncestorOfClass("Model") then
+                    local model = obj:FindFirstAncestorOfClass("Model")
+                    if model:FindFirstChild("Humanoid") then
+                        isPlayer = true
+                    end
+                end
+                if not isPlayer and obj ~= pf then
+                    pcall(function() obj:Destroy() end)
+                end
+            end
+        end
+    end)
+end
+
+local function stopDel()
+    if delCon then delCon:Disconnect() delCon = nil end
+end
+
+-- Create Checkboxes
+createCB("TP Main Acc Position", UDim2.new(0, 20, 0, 60), function(e)
+    tpMainE = e
+    if e then
+        tpAltE = false
+        startTP(pos1, false)
+    else
+        stopTP()
+    end
+end)
+
+createCB("TP Alt Acc Position", UDim2.new(0, 20, 0, 105), function(e)
+    tpAltE = e
+    if e then
+        tpMainE = false
+        tPressed = false
+        startTP(pos2, true)
+    else
+        stopTP()
+    end
+end)
+
+createCB("Spam M1 Click", UDim2.new(0, 20, 0, 150), function(e)
+    m1E = e
+    if e then
+        task.wait(5)
+        if m1E then startM1() end
+    else
+        stopM1()
+    end
+end)
+
+createCB("Create Part Floor", UDim2.new(0, 20, 0, 195), function(e)
+    if e then
+        createPF()
+    else
+        if pf then pf:Destroy() pf = nil end
+    end
+end)
+
+createCB("Noclip (Except Floor)", UDim2.new(0, 20, 0, 240), function(e)
+    ncE = e
+    if e then startNC() else stopNC() end
+end)
+
+ajCheck = createCB("AutoJoinCombatZone", UDim2.new(0, 20, 0, 285), function(e)
+    ajE = e
+    if e then
+        if c and h then
+            h.CFrame = CFrame.new(pos3)
+            task.wait(0.5)
+            ajE = false
+            ajCheck.Visible = false
+        end
+    end
+end)
+
+createCB("Reduce Lag", UDim2.new(0, 20, 0, 330), function(e)
+    rlE = e
+    if e then enableRL() else disableRL() end
+end)
+
+createCB("Invisible Players", UDim2.new(0, 20, 0, 375), function(e)
+    invE = e
+    if e then startInv() else stopInv() end
+end)
+
+createCB("Delete All Parts", UDim2.new(0, 20, 0, 420), function(e)
+    delE = e
+    if e then startDel() else stopDel() end
+end)
+
+-- Auto join on spawn
+spawn(function()
+    task.wait(1)
+    if c and h then
+        h.CFrame = CFrame.new(pos3)
+    end
+end)
+
+-- Character respawn handler
+p.CharacterAdded:Connect(function(nc)
+    c = nc
+    h = c:WaitForChild("HumanoidRootPart")
+    if tpAltE then tPressed = false end
+    if tpMainE then
+        stopTP()
+        startTP(pos1, false)
+    elseif tpAltE then
+        stopTP()
+        startTP(pos2, true)
+    end
+    if ncE then
+        stopNC()
+        startNC()
+    end
+end)
+
+-- Initial fade in
+mf.BackgroundTransparency = 1
+for _, v in pairs(mf:GetDescendants()) do
+    if v:IsA("TextLabel") or v:IsA("TextButton") then
+        v.TextTransparency = 1
+    elseif v:IsA("Frame") then
+        v.BackgroundTransparency = 1
+    end
+end
+
+fadeIn(mf, 0.5)
+print("✅ TP & Noclip Script Loaded! (Optimized)")
+]])()
